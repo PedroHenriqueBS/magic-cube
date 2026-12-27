@@ -15,7 +15,7 @@ export interface ViewEvents {
   /** Filtra os giros feitos pela pessoa. Devolver falso faz a camada voltar. */
   allow?: (move: Move) => boolean;
   onReject?: (move: Move | null) => void;
-  onTap?: (piece: number) => void;
+  onTap?: (piece: number, face: number) => void;
   onGrab?: () => void;
 }
 
@@ -26,6 +26,7 @@ interface Part {
   dim: number;
   dimTo: number;
   pop: number;
+  glow: number;
   delay: number;
 }
 
@@ -47,6 +48,7 @@ interface Drag {
   y: number;
   moved: boolean;
   piece: number;
+  face: number;
   options: { axis: number; mask: number; s: Vector2; weak: boolean }[];
   pick?: { axis: number; mask: number; s: Vector2; parts: number[] };
   angle: number;
@@ -103,6 +105,12 @@ export class PuzzleView {
   private clock = 0;
   private frame = 0;
   private dirty = true;
+  /** Falso quando o cubo saiu da tela com a rolagem: nada é desenhado. */
+  private seen = true;
+  private readonly watch = new IntersectionObserver(([e]) => {
+    this.seen = e.isIntersecting;
+    this.dirty = true;
+  });
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -123,9 +131,8 @@ export class PuzzleView {
     c.width = c.height = 128;
     const g = c.getContext('2d')!;
     const fade = g.createRadialGradient(64, 64, 4, 64, 64, 64);
-    fade.addColorStop(0, 'rgba(0,0,0,.62)');
-    fade.addColorStop(0.45, 'rgba(0,0,0,.3)');
-    fade.addColorStop(1, 'rgba(0,0,0,0)');
+    // Queda em curva suave: em linha reta, a borda da sombra aparece no fundo claro.
+    for (let i = 0; i <= 12; i++) fade.addColorStop(i / 12, `rgba(0,0,0,${(0.32 * (1 - i / 12) ** 2.4).toFixed(3)})`);
     g.fillStyle = fade;
     g.fillRect(0, 0, 128, 128);
     this.shadow = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false }));
@@ -134,6 +141,7 @@ export class PuzzleView {
 
     this.resize = new ResizeObserver(() => this.fit());
     this.resize.observe(canvas);
+    this.watch.observe(canvas);
     canvas.addEventListener('pointerdown', this.down);
     canvas.addEventListener('pointermove', this.move);
     canvas.addEventListener('pointerup', this.up);
@@ -144,6 +152,7 @@ export class PuzzleView {
   dispose() {
     cancelAnimationFrame(this.frame);
     this.resize.disconnect();
+    this.watch.disconnect();
     this.canvas.removeEventListener('pointerdown', this.down);
     this.canvas.removeEventListener('pointermove', this.move);
     this.canvas.removeEventListener('pointerup', this.up);
@@ -178,7 +187,7 @@ export class PuzzleView {
         mesh.userData.piece = i;
         this.root.add(mesh);
         const dir = new Vector3(...piece.center);
-        this.parts.push({ mesh, data, dir, dim: 0, dimTo: 0, pop: 0, delay: Math.random() * 0.45 });
+        this.parts.push({ mesh, data, dir, dim: 0, dimTo: 0, pop: 0, glow: 0, delay: Math.random() * 0.45 });
       });
       if (spec.core) {
         this.core = new Mesh(new SphereGeometry(spec.core, 32, 20), this.coreMaterial);
@@ -263,6 +272,32 @@ export class PuzzleView {
     this.shake = 1;
   }
 
+  /** Etapa concluída: uma luz rápida passa pelas peças. */
+  glow(pieces?: number[]) {
+    const on = pieces && new Set(pieces);
+    this.parts.forEach((p, i) => {
+      if (!on || on.has(i)) p.glow = 1 + p.delay;
+    });
+  }
+
+  /** Troca a cor de cada adesivo. */
+  recolor(color: (piece: number, sticker: number) => string) {
+    this.parts.forEach((p, i) => {
+      p.data.stickers.forEach((s, k) => s.color.set(color(i, k)));
+      paint(p.data, p.dim);
+    });
+    this.dirty = true;
+  }
+
+  /** Leva a câmera até um ângulo, pelo caminho mais curto. */
+  lookAt(az: number, el: number) {
+    this.azTo = az;
+    this.elTo = el;
+    this.az = az + Math.atan2(Math.sin(this.az - az), Math.cos(this.az - az));
+    this.spinVel = 0;
+  }
+
+  /** Cubo inteiro resolvido: volta completa e confete. */
   celebrate() {
     if (this.calm) return;
     this.cheer = 1;
@@ -273,9 +308,7 @@ export class PuzzleView {
   }
 
   resetCamera() {
-    [this.azTo, this.elTo] = this.puzzle.spec.view;
-    this.az = Math.atan2(Math.sin(this.az - this.azTo), Math.cos(this.az - this.azTo)) + this.azTo;
-    this.spinVel = 0;
+    this.lookAt(...this.puzzle.spec.view);
   }
 
   // ---------- Quadro a quadro ----------
@@ -350,6 +383,8 @@ export class PuzzleView {
 
   private readonly tick = (now: number) => {
     this.frame = requestAnimationFrame(this.tick);
+    // Em monitores de 144 ou 200 Hz, 60 quadros por segundo bastam. Com o dedo no cubo, até 120.
+    if (now - this.last < (this.orbit || this.drag ? 6 : 12)) return;
     const dt = Math.min(0.05, (now - this.last) / 1000 || 0.016);
     this.last = now;
     this.clock += dt;
@@ -426,9 +461,10 @@ export class PuzzleView {
     const cheerWave = Math.sin(this.cheer * Math.PI) * 0.16;
     for (let i = 0; i < this.parts.length; i++) {
       const p = this.parts[i];
-      if (p.dim !== p.dimTo) {
+      if (p.dim !== p.dimTo || p.glow > 0) {
         p.dim += Math.sign(p.dimTo - p.dim) * Math.min(Math.abs(p.dimTo - p.dim), dt * 4);
-        paint(p.data, p.dim);
+        p.glow = Math.max(0, p.glow - dt / 0.7);
+        paint(p.data, p.dim, p.glow > 0 && p.glow < 1 ? Math.sin(p.glow * Math.PI) : 0);
         active = true;
       }
       if (p.pop > 0) {
@@ -450,7 +486,7 @@ export class PuzzleView {
       this.arrow.group.visible = !this.busy && !this.drag?.pick;
       active = true;
     }
-    if (!active || !this.puzzle) return;
+    if (!active || !this.puzzle || !this.seen) return;
 
     const m = this.puzzle.middle;
     this.root.position.set(-m[0] + Math.sin(this.shake * 26) * this.shake * 0.07, -m[1], -m[2]);
@@ -493,8 +529,9 @@ export class PuzzleView {
     }
     if (this.interactive) this.flush();
     const piece = hit.object.userData.piece as number;
-    const local = this.puzzle.outerNormal(piece, hit.face.normal.toArray());
-    const normal = new Vector3(...local).applyQuaternion(hit.object.quaternion);
+    const inside = hit.face.normal.toArray();
+    const sticker = this.puzzle.stickerAt(piece, inside);
+    const normal = new Vector3(...(sticker?.facet.plane.n ?? inside)).applyQuaternion(hit.object.quaternion);
     const point = this.root.worldToLocal(hit.point.clone());
     const { clientWidth: w, clientHeight: h } = this.canvas;
     const screen = (p: Vector3) => {
@@ -514,7 +551,7 @@ export class PuzzleView {
       : [];
     const strong = options.filter((o) => !o.weak);
     this.drag = {
-      id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, piece,
+      id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, piece, face: sticker?.face ?? -1,
       options: strong.length ? strong : options, angle: 0, time: e.timeStamp, speed: 0,
     };
   };
@@ -574,7 +611,7 @@ export class PuzzleView {
     this.drag = null;
     this.canvas.style.cursor = 'grab';
     if (!d.pick) {
-      if (!d.moved && e.type === 'pointerup') this.events.onTap?.(d.piece);
+      if (!d.moved && e.type === 'pointerup') this.events.onTap?.(d.piece, d.face);
       return;
     }
     const { axis, mask, parts } = d.pick;

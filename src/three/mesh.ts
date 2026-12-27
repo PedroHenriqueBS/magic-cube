@@ -122,11 +122,13 @@ export function pieceMesh(puzzle: Puzzle, index: number): PieceMesh {
 
 const mix = new Color();
 
-/** Apaga (1) ou acende (0) os adesivos de uma peça. */
-export function paint(mesh: PieceMesh, dim: number) {
+const WHITE = new Color('#ffffff');
+
+/** Apaga (dim = 1) ou ilumina (glow = 1) os adesivos de uma peça. */
+export function paint(mesh: PieceMesh, dim: number, glow = 0) {
   const attr = mesh.geometry.getAttribute('color') as BufferAttribute;
   for (const s of mesh.stickers) {
-    mix.copy(s.color).lerp(MUTED, dim);
+    mix.copy(s.color).lerp(MUTED, dim).lerp(WHITE, glow * 0.65);
     for (let i = s.from; i < s.to; i++) attr.setXYZ(i, mix.r, mix.g, mix.b);
   }
   attr.needsUpdate = true;

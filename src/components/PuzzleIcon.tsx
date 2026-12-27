@@ -3,13 +3,14 @@ import { cross, dot, norm, roundedInset } from '../engine/geometry';
 import type { V3 } from '../engine/geometry';
 import { polyhedron } from '../engine/geometry';
 import { getPuzzle } from '../engine/puzzles';
-import type { PuzzleId } from '../engine/puzzle';
+import type { PuzzleId, State } from '../engine/puzzle';
+import { qRotate } from '../engine/rotation';
 
 const cache = new Map<PuzzleId, { body: string[]; stickers: { d: string; fill: string }[]; box: string }>();
 
 /** Desenho 2D feito da mesma geometria do modelo 3D. */
-function draw(id: PuzzleId) {
-  const done = cache.get(id);
+function draw(id: PuzzleId, state?: State) {
+  const done = !state && cache.get(id);
   if (done) return done;
   const p = getPuzzle(id);
   const [az, el] = p.spec.view;
@@ -24,14 +25,15 @@ function draw(id: PuzzleId) {
     const k = 0.62 + 0.45 * Math.max(0, dot(n, norm([0.2, 1, 0.5])));
     return `rgb(${[1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).join(' ')})`;
   };
-  const stickers = p.pieces.flatMap((piece) =>
-    piece.stickers
-      .filter((s) => dot(s.facet.plane.n, view) > 0.02)
+  const stickers = p.pieces.flatMap((piece, i) => {
+    const turn = (v: V3) => (state ? qRotate(p.quat(state[i]), v) : v);
+    return piece.stickers
+      .filter((s) => dot(turn(s.facet.plane.n), view) > 0.02)
       .map((s) => ({
-        d: path(roundedInset(s.facet.pts, s.facet.plane.n, p.spec.size * 0.06, p.spec.size * 0.15, 3)),
-        fill: shade(p.spec.colors[s.face], s.facet.plane.n),
-      })),
-  );
+        d: path(roundedInset(s.facet.pts, s.facet.plane.n, p.spec.size * 0.06, p.spec.size * 0.15, 3).map(turn)),
+        fill: shade(p.spec.colors[s.face], turn(s.facet.plane.n)),
+      }));
+  });
   const pts = faces.flatMap((f) => f.pts.map(flat));
   const xs = pts.map((v) => v[0]);
   const ys = pts.map((v) => v[1]);
@@ -40,12 +42,12 @@ function draw(id: PuzzleId) {
   const [w, h] = [Math.max(...xs) + pad - x, Math.max(...ys) + pad - y];
   const side = Math.max(w, h);
   const out = { body: faces.map((f) => path(f.pts)), stickers, box: `${x - (side - w) / 2} ${y - (side - h) / 2} ${side} ${side}` };
-  cache.set(id, out);
+  if (!state) cache.set(id, out);
   return out;
 }
 
-export const PuzzleIcon = memo(function PuzzleIcon({ id, className }: { id: PuzzleId; className?: string }) {
-  const { body, stickers, box } = draw(id);
+export const PuzzleIcon = memo(function PuzzleIcon({ id, state, className }: { id: PuzzleId; state?: State; className?: string }) {
+  const { body, stickers, box } = draw(id, state);
   return (
     <svg viewBox={box} className={className} aria-hidden="true">
       {body.map((d) => (

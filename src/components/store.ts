@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from 'react';
+import type { Solve } from '../data/times';
+import type { Colors } from '../engine/colors';
 
 /** Valor guardado no navegador e compartilhado entre componentes. */
 function stored<T>(key: string, initial: T) {
@@ -37,6 +39,15 @@ export const progress = stored<string[]>('cubos:progresso', []);
 /** Melhor tempo de cada cubo, em milissegundos. */
 export const bests = stored<Record<string, number>>('cubos:recordes', {});
 export const sound = stored<boolean>('cubos:som', false);
+/** Última aula aberta, no formato "curso/etapa". */
+export const lastLesson = stored<string | null>('cubos:ultima', null);
+export const speed = stored<number>('cubos:velocidade', 1);
+/** Mostrar todas as cores nas aulas, em vez de só as peças da etapa. */
+export const allColors = stored<boolean>('cubos:cores', false);
+/** Tempos do cronômetro, por cubo. */
+export const times = stored<Record<string, Solve[]>>('cubos:tempos', {});
+/** Cores informadas do cubo real, para não perder o que já foi digitado. */
+export const drafts = stored<Record<string, Colors>>('cubos:meu-cubo', {});
 
 export function complete(course: string, stage: string) {
   const key = `${course}/${stage}`;

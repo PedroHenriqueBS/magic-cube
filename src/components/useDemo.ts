@@ -26,7 +26,7 @@ export function useDemo(view: PuzzleView | null, id: string) {
         rest(6000);
         if (p.isSolved(view.state)) {
           history.length = 0;
-          view.celebrate();
+          view.glow();
         }
       },
       onReject: () => rest(6000),

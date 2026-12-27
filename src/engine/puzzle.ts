@@ -56,6 +56,8 @@ export interface PuzzleSpec {
   core: number;
   view: [azimuth: number, elevation: number];
   metal?: boolean;
+  /** Camadas usadas para embaralhar, quando não são as mesmas que se arrastam. */
+  mix?: number[];
   /** Ponto que fica no centro da tela, quando não é a origem. */
   middle?: V3;
   bandaged?: boolean;
@@ -271,9 +273,7 @@ export class Puzzle {
     for (let guard = 0; out.length < length && guard < length * 50; guard++) {
       const axis = Math.floor(random() * this.axes.length);
       if (axis === last) continue;
-      const masks = [...new Set(this.axes[axis].grab.filter(Boolean))];
-      // Fatias do meio do 3x3 equivalem a girar as duas faces: ficam de fora do embaralhamento.
-      const usable = this.id === '3x3' || this.id === 'mirror' ? masks.filter((m) => m !== 2) : masks;
+      const usable = this.spec.mix ?? [...new Set(this.axes[axis].grab.filter(Boolean))];
       const mask = usable[Math.floor(random() * usable.length)];
       const n = this.order(axis);
       const turns = this.wrap(axis, 1 + Math.floor(random() * (n - 1)));
@@ -313,18 +313,18 @@ export class Puzzle {
     return this.group.quats[g];
   }
 
-  /** Normal da face externa mais próxima de uma direção local da peça. */
-  outerNormal(piece: number, local: V3): V3 {
-    let best: V3 = local;
-    let score = -2;
+  /** Adesivo da peça mais alinhado a uma direção local, ou null se a direção aponta para dentro. */
+  stickerAt(piece: number, local: V3) {
+    let best: Piece['stickers'][number] | null = null;
+    let score = 0.6;
     for (const s of this.pieces[piece].stickers) {
       const d = dot(s.facet.plane.n, local);
       if (d > score) {
         score = d;
-        best = s.facet.plane.n;
+        best = s;
       }
     }
-    return score > 0.6 ? best : local;
+    return best;
   }
 }
 

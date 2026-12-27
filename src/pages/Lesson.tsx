@@ -1,23 +1,26 @@
-import { ArrowLeft, ArrowRight, Check, Lightbulb } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { useTitle } from '../components/Layout';
+import { Toggle } from '../components/Menu';
 import { NotationStage } from '../components/NotationStage';
 import { PiecesStage } from '../components/PiecesStage';
 import { PlayerBar } from '../components/PlayerBar';
+import { Dot } from '../components/PuzzleTabs';
+import { Steps } from '../components/Steps';
 import { Workspace } from '../components/Workspace';
-import { complete, progress } from '../components/store';
+import { allColors, complete, lastLesson, progress } from '../components/store';
 import { usePlayer } from '../components/usePlayer';
 import { getInfo } from '../data/puzzles';
-import { getPuzzle } from '../engine/puzzles';
 import type { Puzzle } from '../engine/puzzle';
+import { getPuzzle } from '../engine/puzzles';
 import { getCourse } from '../lessons/lessons';
 import type { Case, Stage } from '../lessons/lessons';
 import type { PuzzleView } from '../three/PuzzleView';
 
-function CasePlayer({ view, puzzle, item, onDone }: { view: PuzzleView; puzzle: Puzzle; item: Case; onDone: () => void }) {
+function CasePlayer({ view, puzzle, item, focus, onDone }: { view: PuzzleView; puzzle: Puzzle; item: Case; focus?: Stage['focus']; onDone: () => void }) {
   const [result, setResult] = useState<'hand' | 'watched' | null>(null);
+  const all = allColors.use();
   const { start, moves, groups } = useMemo(() => {
     const blocks = item.alg.map((a) => puzzle.parse(a));
     const list = blocks.flat();
@@ -28,22 +31,21 @@ function CasePlayer({ view, puzzle, item, onDone }: { view: PuzzleView; puzzle: 
     view, puzzle, start, moves,
     onFinish: (byHand) => {
       setResult(byHand ? 'hand' : 'watched');
-      if (byHand) view.celebrate();
+      view.glow(focus && !all ? puzzle.pieces.flatMap((p, i) => (focus(p) ? [i] : [])) : undefined);
       onDone();
     },
   });
   return (
     <div>
-      <p className="mb-4 text-lg leading-snug">{item.look}</p>
-      <PlayerBar puzzle={puzzle} player={player} groups={groups} />
+      <p className="mb-5 leading-relaxed">{item.look}</p>
+      <PlayerBar puzzle={puzzle} player={player} groups={groups} options={focus && <Toggle on={all} set={allColors.set}>Mostrar todas as cores</Toggle>} />
       {result && player.done ? (
-        <div className="pop mt-5 rounded-2xl bg-[#f0eff4] p-4">
-          <p className="text-lg font-bold">{result === 'hand' ? 'Você fez com as próprias mãos!' : 'Agora é a sua vez.'}</p>
-          <p className="mt-0.5 text-soft">{result === 'hand' ? 'Repita algumas vezes até não precisar mais olhar as letras.' : 'Recomece e gire o cubo você mesmo, seguindo a seta rosa.'}</p>
-          <button type="button" className="btn btn-hint mt-3" onClick={() => player.go(0)}>{result === 'hand' ? 'Repetir' : 'Fazer eu mesmo'}</button>
-        </div>
+        <p className="rise mt-6 leading-relaxed">
+          {result === 'hand' ? 'Você fez com as próprias mãos. Repita até não precisar olhar as letras.' : 'Agora é a sua vez: gire o cubo seguindo a seta rosa.'}
+          <button type="button" className="link ml-2" onClick={() => player.go(0)}>{result === 'hand' ? 'Repetir' : 'Fazer eu mesmo'}</button>
+        </p>
       ) : (
-        <p className="mt-5 leading-relaxed text-soft">{item.text}</p>
+        <p className="mt-6 leading-relaxed text-soft">{item.text}</p>
       )}
     </div>
   );
@@ -52,7 +54,7 @@ function CasePlayer({ view, puzzle, item, onDone }: { view: PuzzleView; puzzle: 
 function Cases({ view, puzzle, stage, onDone }: { view: PuzzleView; puzzle: Puzzle; stage: Stage; onDone: () => void }) {
   const cases = stage.cases!;
   const [at, setAt] = useState(0);
-  const [all, setAll] = useState(false);
+  const all = allColors.use();
   useEffect(() => {
     const { focus } = stage;
     view.focus(focus && !all ? puzzle.pieces.flatMap((p, i) => (focus(p) ? [i] : [])) : null);
@@ -61,19 +63,13 @@ function Cases({ view, puzzle, stage, onDone }: { view: PuzzleView; puzzle: Puzz
   return (
     <div>
       {cases.length > 1 && (
-        <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Casos desta etapa">
+        <div className="no-bar mb-5 flex gap-6 overflow-x-auto border-b border-line" role="tablist" aria-label="Casos desta etapa">
           {cases.map((c, i) => (
-            <button key={c.id} type="button" role="tab" aria-selected={i === at} onClick={() => setAt(i)} className={`min-h-11 cursor-pointer rounded-xl px-4 font-semibold transition-colors ${i === at ? 'bg-ink text-white' : 'bg-[#f0eff4] hover:bg-[#e2e0ea]'}`}>{c.tab}</button>
+            <button key={c.id} type="button" role="tab" aria-selected={i === at} onClick={() => setAt(i)} className={`-mb-px min-h-11 shrink-0 cursor-pointer border-b-2 transition-colors ${i === at ? 'border-ink font-medium' : 'border-transparent text-soft hover:text-ink'}`}>{c.tab}</button>
           ))}
         </div>
       )}
-      <CasePlayer key={cases[at].id} view={view} puzzle={puzzle} item={cases[at]} onDone={onDone} />
-      {stage.focus && (
-        <label className="mt-5 flex min-h-11 cursor-pointer items-center gap-3 font-medium">
-          <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} className="size-5 accent-ink" />
-          Mostrar todas as cores
-        </label>
-      )}
+      <CasePlayer key={cases[at].id} view={view} puzzle={puzzle} item={cases[at]} focus={stage.focus} onDone={onDone} />
     </div>
   );
 }
@@ -87,11 +83,15 @@ export default function Lesson() {
   const onReady = useCallback((v: PuzzleView) => setView(v), []);
   const index = course ? course.stages.findIndex((s) => s.id === params.stage) : -1;
   const stage = course?.stages[index];
+  const key = stage && `${course!.id}/${stage.id}`;
   useTitle(stage ? `${stage.title}, ${course!.id} | Cubos` : 'Aprender | Cubos');
 
   useEffect(() => {
     view?.resetCamera();
   }, [view, params.stage]);
+  useEffect(() => {
+    if (key) lastLesson.set(key);
+  }, [key]);
 
   if (!course) return <Navigate to="/aprender" replace />;
   if (!stage) {
@@ -103,55 +103,37 @@ export default function Lesson() {
   const finish = () => complete(course.id, stage.id);
   const next = course.stages[index + 1];
   const prev = course.stages[index - 1];
+  const ready = done.includes(key!);
   return (
-    <Workspace
-      id={course.id} view={view} onReady={onReady}
-      label={`${info.name} em 3D. Etapa: ${stage.title}.`}
-      overlay={
-        <div>
-          <nav aria-label="Etapas" className="flex gap-1">
-            {course.stages.map((s, i) => {
-              const ok = done.includes(`${course.id}/${s.id}`);
-              return (
-                <Link key={s.id} to={`/aprender/${course.id}/${s.id}`} title={s.title} aria-label={`Etapa ${i + 1}: ${s.title}${ok ? ', concluída' : ''}`} aria-current={i === index ? 'step' : undefined}
-                  className={`grid h-8 place-items-center rounded-lg text-sm font-bold transition-all duration-300 ${i === index ? 'w-10 bg-white' : 'w-6 sm:w-8'} ${i !== index && (ok ? 'bg-ink text-white' : 'bg-white/45 hover:bg-white/80')}`}>
-                  {ok ? <Check size={15} strokeWidth={3.5} /> : i + 1}
-                </Link>
-              );
-            })}
-          </nav>
-          <p className="mt-3 hidden font-medium lg:block">{course.hold}</p>
+    <Workspace id={course.id} view={view} onReady={onReady} label={`${info.name} em 3D. Etapa: ${stage.title}.`} note={course.hold}>
+      <div className="flex min-h-full flex-col">
+        <div className="flex items-center justify-between text-sm text-soft">
+          <Link to="/aprender" className="flex min-h-8 items-center gap-2 hover:text-ink"><Dot id={course.id} className="size-2.5" /> {info.name}</Link>
+          <span className="tabular-nums">{index + 1} de {course.stages.length}</span>
         </div>
-      }
-    >
-      <div key={stage.id} className="flex min-h-full flex-col">
-        <h1 className="rise text-4xl leading-[1.05] font-extrabold tracking-tight">{stage.title}</h1>
-        <p className="rise mt-3 mb-6 text-lg leading-relaxed" style={{ animationDelay: '60ms' }}>{stage.goal}</p>
-        {view && view.puzzle === puzzle && (
-          <>
-            {stage.kind === 'pieces' && <PiecesStage view={view} puzzle={puzzle} />}
-            {stage.kind === 'notation' && <NotationStage view={view} puzzle={puzzle} onDone={finish} />}
-            {stage.kind === 'cases' && <Cases view={view} puzzle={puzzle} stage={stage} onDone={finish} />}
-          </>
-        )}
-        {stage.kind === 'final' && (
-          <div className="grid gap-3">
-            <Link to={`/resolver/${course.id}`} className="btn btn-hint" onClick={finish}>Resolver comigo <ArrowRight size={20} /></Link>
-            <Link to={`/livre/${course.id}`} className="btn" onClick={finish}>Tentar sem ajuda</Link>
-          </div>
-        )}
-        {stage.tip && (
-          <p className="mt-5 flex gap-3 rounded-2xl p-4 leading-relaxed" style={{ background: `color-mix(in srgb, ${info.field} 32%, white)` } as CSSProperties}>
-            <Lightbulb size={22} className="mt-0.5 shrink-0" /> {stage.tip}
-          </p>
-        )}
-        <div className="mt-auto flex items-center justify-between gap-3 pt-8">
-          {prev ? <Link to={`/aprender/${course.id}/${prev.id}`} className="inline-flex min-h-12 items-center gap-2 rounded-xl px-2 font-semibold hover:underline"><ArrowLeft size={20} /> Anterior</Link> : <span />}
-          {next && (
-            <button type="button" className="btn" onClick={() => { finish(); void navigate(`/aprender/${course.id}/${next.id}`); }}>
-              {next.title} <ArrowRight size={20} />
-            </button>
+        <Steps label="Etapas" now={index} steps={course.stages.map((s) => ({ title: s.title, done: done.includes(`${course.id}/${s.id}`), to: `/aprender/${course.id}/${s.id}` }))} />
+        <div key={stage.id} className="mt-5">
+          <h1 className="rise text-3xl">{stage.title}</h1>
+          <p className="rise mt-3 mb-6 text-lg leading-relaxed" style={{ animationDelay: '50ms' }}>{stage.goal}</p>
+          {view && view.puzzle === puzzle && (
+            <>
+              {stage.kind === 'pieces' && <PiecesStage view={view} puzzle={puzzle} />}
+              {stage.kind === 'notation' && <NotationStage view={view} puzzle={puzzle} onDone={finish} />}
+              {stage.kind === 'cases' && <Cases view={view} puzzle={puzzle} stage={stage} onDone={finish} />}
+            </>
           )}
+          {stage.kind === 'final' && (
+            <div className="grid gap-2">
+              <Link to={`/resolver/${course.id}`} className="btn" onClick={finish}>Resolver com ajuda <ArrowRight size={18} /></Link>
+              <Link to={`/meu-cubo/${course.id}`} className="btn btn-quiet" onClick={finish}>Usar o meu cubo real</Link>
+              <Link to={`/livre/${course.id}`} className="btn btn-quiet" onClick={finish}>Tentar sem ajuda</Link>
+            </div>
+          )}
+          {stage.tip && <p className="mt-6 border-t border-line pt-5 leading-relaxed text-soft"><span className="font-medium text-ink">Dica.</span> {stage.tip}</p>}
+        </div>
+        <div className="mt-auto flex items-center justify-between gap-3 pt-8">
+          {prev ? <Link to={`/aprender/${course.id}/${prev.id}`} className="icon-btn -ml-2.5" aria-label={`Anterior: ${prev.title}`} title={prev.title}><ArrowLeft size={20} /></Link> : <span />}
+          {next && <button type="button" className={`btn ${ready ? '' : 'btn-quiet'}`} onClick={() => { finish(); void navigate(`/aprender/${course.id}/${next.id}`); }}>{next.title} <ArrowRight size={18} /></button>}
         </div>
       </div>
     </Workspace>

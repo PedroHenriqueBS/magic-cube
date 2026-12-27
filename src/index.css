@@ -1,17 +1,23 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/rubik';
 
+/* Tudo é neutro: a única cor da tela é a do cubo. O rosa aparece só no próximo giro. */
 @theme {
   --font-sans: 'Rubik Variable', 'Rubik', ui-sans-serif, system-ui, sans-serif;
-  --color-ink: #17151d;
-  --color-soft: #56525f;
-  --color-line: #e4e2ea;
+  --color-stage: light-dark(#f4f4f6, #121214);
+  --color-paper: light-dark(#ffffff, #1b1b1e);
+  --color-ink: light-dark(#18181b, #f4f4f5);
+  --color-soft: light-dark(#5c5c65, #aaaab4);
+  --color-line: light-dark(#e2e2e7, #333339);
+  --color-fill: light-dark(#f0f0f3, #2c2c31);
+  --color-fill-2: light-dark(#e4e4e9, #3a3a40);
   --color-hint: #ff1f8f;
-  --color-ok: #087a43;
+  --color-warn: light-dark(#b8005c, #ff85c0);
+  --color-ok: light-dark(#0a7a3f, #4ad991);
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 }
 
 html {
@@ -20,7 +26,7 @@ html {
 
 body {
   margin: 0;
-  background: #fff;
+  background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
@@ -29,6 +35,9 @@ body {
 h1,
 h2,
 h3 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
   text-wrap: balance;
 }
 
@@ -37,63 +46,59 @@ p {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-hint);
+  outline: 2px solid var(--color-ink);
   outline-offset: 3px;
 }
 
 @layer components {
-  /* Botões com jeito de tecla: afundam quando apertados. */
   .btn {
-    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 font-semibold select-none;
-    background: var(--btn, var(--color-ink));
-    color: var(--btn-ink, #fff);
-    box-shadow: 0 4px 0 var(--btn-side, #000);
-    transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 font-medium transition select-none active:scale-[0.98];
+    background: var(--color-ink);
+    color: var(--color-paper);
   }
   .btn:hover {
-    filter: brightness(1.12);
+    opacity: 0.86;
   }
-  .btn:active {
-    transform: translateY(4px);
-    box-shadow: 0 0 0 var(--btn-side, #000);
+  .btn-quiet {
+    background: transparent;
+    color: var(--color-ink);
+    box-shadow: inset 0 0 0 1px var(--color-line);
   }
-  .btn:disabled {
+  .btn-quiet:hover {
+    background: var(--color-fill);
+    opacity: 1;
+  }
+  .btn:disabled,
+  .icon-btn:disabled {
     cursor: default;
-    opacity: 0.4;
-    filter: none;
-  }
-  .btn-light {
-    --btn: #fff;
-    --btn-ink: var(--color-ink);
-    --btn-side: rgb(23 21 29 / 0.28);
-  }
-  .btn-light:hover {
-    filter: brightness(0.96);
-  }
-  .btn-hint {
-    --btn: var(--color-hint);
-    --btn-ink: var(--color-ink);
-    --btn-side: #a80d5c;
+    opacity: 0.35;
   }
   .icon-btn {
-    @apply grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl transition-colors hover:bg-black/8 disabled:cursor-default disabled:opacity-30;
+    @apply grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl transition-colors;
+  }
+  .icon-btn:hover:enabled {
+    background: var(--color-fill);
+  }
+  .link {
+    @apply inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-medium underline decoration-line decoration-2 underline-offset-6 transition-colors hover:decoration-current;
   }
   .chip {
-    @apply grid h-11 min-w-11 cursor-pointer place-items-center rounded-xl px-2 text-lg font-bold;
-    background: #f0eff4;
-    transition: transform 0.18s, background 0.18s, color 0.18s;
+    @apply grid h-10 min-w-10 cursor-pointer place-items-center rounded-lg px-2 text-[17px] font-medium transition;
+    background: var(--color-fill);
   }
-  .chip:hover {
-    background: #e2e0ea;
+  .chip:hover:enabled {
+    background: var(--color-fill-2);
   }
   .chip[data-state='done'] {
-    background: var(--color-ink);
-    color: #fff;
+    background: transparent;
+    color: var(--color-soft);
   }
   .chip[data-state='next'] {
     background: var(--color-hint);
-    color: var(--color-ink);
-    transform: scale(1.12);
+    color: #18181b;
+  }
+  .wrap {
+    @apply mx-auto w-full max-w-[1240px] px-4 sm:px-8;
   }
 }
 
@@ -105,36 +110,29 @@ p {
   cursor: grab;
 }
 .slider::-webkit-slider-runnable-track {
-  height: 10px;
-  border-radius: 5px;
-  background: linear-gradient(to right, var(--color-ink) var(--fill), rgb(23 21 29 / 0.18) var(--fill));
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-ink) var(--fill), var(--color-fill-2) var(--fill));
 }
 .slider::-moz-range-track {
-  height: 10px;
-  border-radius: 5px;
-  background: linear-gradient(to right, var(--color-ink) var(--fill), rgb(23 21 29 / 0.18) var(--fill));
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-ink) var(--fill), var(--color-fill-2) var(--fill));
 }
 .slider::-webkit-slider-thumb {
   appearance: none;
-  width: 30px;
-  height: 30px;
-  margin-top: -10px;
-  border-radius: 9px;
-  background: #fff;
-  border: 4px solid var(--color-ink);
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 6px;
+  background: var(--color-ink);
 }
 .slider::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
-  border-radius: 9px;
-  background: #fff;
-  border: 4px solid var(--color-ink);
-}
-.on-dark .slider::-webkit-slider-runnable-track {
-  background: linear-gradient(to right, #fff var(--fill), rgb(255 255 255 / 0.25) var(--fill));
-}
-.on-dark .slider::-moz-range-track {
-  background: linear-gradient(to right, #fff var(--fill), rgb(255 255 255 / 0.25) var(--fill));
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--color-ink);
 }
 
 .no-bar {
@@ -147,36 +145,23 @@ p {
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(18px);
-  }
-}
-@keyframes pop {
-  0% {
-    transform: scale(0.5);
-    opacity: 0;
-  }
-  60% {
-    transform: scale(1.14);
+    transform: translateY(10px);
   }
 }
 @keyframes wiggle {
-  20%,
-  60% {
-    transform: translateX(-6px);
+  25%,
+  75% {
+    transform: translateX(-4px);
   }
-  40%,
-  80% {
-    transform: translateX(6px);
+  50% {
+    transform: translateX(4px);
   }
 }
 .rise {
-  animation: rise 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
-}
-.pop {
-  animation: pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 .wiggle {
-  animation: wiggle 0.4s;
+  animation: wiggle 0.3s;
 }
 
 @media (prefers-reduced-motion: reduce) {

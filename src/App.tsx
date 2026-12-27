@@ -5,7 +5,9 @@ import Home from './pages/Home';
 import Info from './pages/Info';
 import Learn from './pages/Learn';
 import Lesson from './pages/Lesson';
+import MyCube from './pages/MyCube';
 import Solve from './pages/Solve';
+import Timer from './pages/Timer';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -25,6 +27,8 @@ export default function App() {
         <Route path="/aprender/:id/:stage?" element={<Lesson />} />
         <Route path="/resolver/:id" element={<Solve />} />
         <Route path="/livre/:id?" element={<Free />} />
+        <Route path="/meu-cubo/:id?" element={<MyCube />} />
+        <Route path="/cronometro/:id?" element={<Timer />} />
         <Route path="/cubo/:id" element={<Info />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

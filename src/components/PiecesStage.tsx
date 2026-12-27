@@ -38,16 +38,16 @@ export function PiecesStage({ view, puzzle, open = 0.45 }: { view: PuzzleView; p
 
   return (
     <div>
-      <label htmlFor="abrir" className="font-semibold">Abra o {puzzle.id === 'pyraminx' ? 'quebra-cabeça' : 'cubo'}</label>
+      <label htmlFor="abrir" className="text-sm text-soft">Separar as peças</label>
       <input id="abrir" type="range" min={0} max={1} step={0.01} value={amount} className="slider" style={{ '--fill': `${amount * 100}%` } as CSSProperties} onChange={(e) => setAmount(Number(e.target.value))} />
-      <div className="mt-3 grid gap-1.5" role="group" aria-label="Tipos de peça">
+      <div className="mt-2 border-t border-line" role="group" aria-label="Tipos de peça">
         {kinds.map((k) => (
           <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(kind === k ? null : k)}
-            className={`grid cursor-pointer grid-cols-[56px_minmax(0,1fr)] items-baseline gap-x-3 rounded-2xl px-4 py-3 text-left transition-colors ${kind === k ? 'bg-ink text-white' : 'bg-[#f0eff4] text-ink hover:bg-[#e2e0ea]'}`}>
-            <span className="text-3xl leading-none font-extrabold tabular-nums">{count(k)}</span>
+            className={`grid w-full cursor-pointer grid-cols-[52px_minmax(0,1fr)] items-baseline border-b py-3.5 text-left transition-colors ${kind === k ? 'border-ink' : 'border-line hover:border-soft'} ${kind && kind !== k ? 'text-soft' : ''}`}>
+            <span className="text-2xl font-medium tabular-nums">{count(k)}</span>
             <span>
-              <span className="block text-lg font-semibold first-letter:uppercase">{plural(k, count(k))}</span>
-              <span className={kind === k ? 'text-white/80' : 'text-soft'}>{info.kinds[k]}</span>
+              <span className="block font-medium first-letter:uppercase">{plural(k, count(k))}</span>
+              <span className="text-soft">{info.kinds[k]}</span>
             </span>
           </button>
         ))}

@@ -57,6 +57,19 @@ function cube(n: number): PuzzleSpec {
       named[`${k + 1}${neg}`] = { axis: a, mask: 1 << (n - 1 - k), sign: 1 };
     }
   }
+  // Giros largos (Rw, 3Rw): a face e as camadas vizinhas juntas, como nas competições.
+  const mix = [1, 1 << (n - 1)];
+  for (let k = 2; k <= Math.floor(n / 2) && n > 3; k++) {
+    const near = (1 << k) - 1;
+    const far = near << (n - k);
+    const prefix = k > 2 ? String(k) : '';
+    for (const [pos, neg, a] of outer) {
+      named[`${prefix}${pos}w`] = { axis: a, mask: near, sign: -1 };
+      named[`${prefix}${neg}w`] = { axis: a, mask: far, sign: 1 };
+    }
+    mix.push(near);
+    if (near !== all - far) mix.push(far);
+  }
   if (n % 2) {
     const mid = 1 << ((n - 1) / 2);
     named.M = { axis: 0, mask: mid, sign: 1 };
@@ -78,6 +91,7 @@ function cube(n: number): PuzzleSpec {
     kinds: byStickers,
     size: 2 / n,
     core: n === 2 ? 0 : 1 - 2 / n - 0.02,
+    mix,
     view: [0.56, 0.5],
   };
 }

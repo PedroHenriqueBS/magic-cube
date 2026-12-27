@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isWhole } from '../engine/describe';
 import type { Move, Puzzle, State } from '../engine/puzzle';
 import type { PuzzleView } from '../three/PuzzleView';
+import { speed as speedStore } from './store';
 
 interface Options {
   view: PuzzleView;
@@ -26,7 +27,7 @@ export function usePlayer({ view, puzzle, start, moves, autoplay = false, onFini
   }, [puzzle, start, moves]);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(autoplay);
-  const [speed, setSpeed] = useState(1);
+  const speed = speedStore.use();
   /** O que falta de uma meia-volta feita em duas partes. */
   const [rest, setRest] = useState<Move | null>(null);
   const [error, setError] = useState<{ text: string; at: number } | null>(null);
@@ -133,7 +134,7 @@ export function usePlayer({ view, puzzle, start, moves, autoplay = false, onFini
     return () => window.removeEventListener('keydown', key);
   }, [go, index, toggle]);
 
-  return { index, playing, speed, setSpeed, expected, error, go, toggle, setPlaying, done: index >= moves.length };
+  return { index, playing, expected, error, go, toggle, setPlaying, done: index >= moves.length };
 }
 
 export type Player = ReturnType<typeof usePlayer>;

@@ -1,7 +1,5 @@
-import { Volume2, VolumeX } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, NavLink } from 'react-router';
-import { sound } from './store';
 
 export function useTitle(title: string) {
   useEffect(() => {
@@ -9,24 +7,25 @@ export function useTitle(title: string) {
   }, [title]);
 }
 
-/** Barra do topo. Fica sobre o fundo colorido da página. */
-export function Header({ dark }: { dark?: boolean }) {
-  const on = sound.use();
-  const link = ({ isActive }: { isActive: boolean }) =>
-    `rounded-xl px-3 py-2.5 font-medium transition-colors ${dark ? 'hover:bg-white/15' : 'hover:bg-black/8'} ${isActive ? 'underline decoration-2 underline-offset-6' : ''}`;
+const LINKS = [
+  ['/aprender', 'Aprender'],
+  ['/meu-cubo', 'Meu cubo'],
+  ['/cronometro', 'Cronômetro'],
+  ['/livre', 'Livre'],
+];
+
+export function Header({ wide }: { wide?: boolean }) {
   return (
-    <header className={`relative z-30 mx-auto flex w-full max-w-[1400px] items-center gap-1 px-4 py-3 sm:px-6 ${dark ? 'text-white' : ''}`}>
-      <Link to="/" className="mr-auto flex items-center gap-2.5 rounded-xl py-1 text-xl font-extrabold tracking-tight">
-        <img src="/icon.svg" alt="" className="size-9" />
-        Cubos
+    <header className={`relative z-30 flex h-16 items-center gap-2 ${wide ? 'w-full px-4 sm:px-8' : 'wrap'}`}>
+      <Link to="/" className="mr-auto flex min-h-11 items-center gap-2.5 text-lg font-semibold tracking-tight" aria-label="Cubos, início">
+        <img src="/icon.svg" alt="" className="size-7" />
+        <span className="hidden sm:inline">Cubos</span>
       </Link>
-      <nav className="flex items-center text-[15px] sm:text-base">
-        <NavLink to="/aprender" className={link}>Aprender</NavLink>
-        <NavLink to="/livre" className={link}>Cubo livre</NavLink>
+      <nav className="no-bar flex min-w-0 overflow-x-auto">
+        {LINKS.map(([to, name]) => (
+          <NavLink key={to} to={to} className={({ isActive }) => `flex min-h-11 items-center px-2 text-[15px] whitespace-nowrap transition-colors hover:text-ink sm:px-3 ${isActive ? 'font-medium text-ink' : 'text-soft'}`}>{name}</NavLink>
+        ))}
       </nav>
-      <button type="button" className="icon-btn" onClick={() => sound.set(!on)} aria-pressed={on} aria-label="Som dos giros" title={on ? 'Desligar som' : 'Ligar som'}>
-        {on ? <Volume2 size={20} /> : <VolumeX size={20} />}
-      </button>
     </header>
   );
 }
