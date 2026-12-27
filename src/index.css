@@ -68,6 +68,10 @@ p {
     background: var(--color-fill);
     opacity: 1;
   }
+  .btn-soft {
+    background: var(--color-fill-2);
+    color: var(--color-ink);
+  }
   .btn:disabled,
   .icon-btn:disabled {
     cursor: default;
@@ -86,8 +90,10 @@ p {
     @apply grid h-10 min-w-10 cursor-pointer place-items-center rounded-lg px-2 text-[17px] font-medium transition;
     background: var(--color-fill);
   }
-  .chip:hover:enabled {
-    background: var(--color-fill-2);
+  @media (hover: hover) {
+    .chip:not([data-state='next']):hover:enabled {
+      background: var(--color-fill-2);
+    }
   }
   .chip[data-state='done'] {
     background: transparent;

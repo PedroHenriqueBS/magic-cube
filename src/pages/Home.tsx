@@ -10,6 +10,7 @@ import { useDemo } from '../components/useDemo';
 import { COMBOS, exact, log10, power, spoken, timeToTry } from '../data/combos';
 import { PUZZLES, getInfo } from '../data/puzzles';
 import type { PuzzleId } from '../engine/puzzle';
+import { COURSES } from '../lessons/lessons';
 import type { PuzzleView } from '../three/PuzzleView';
 
 const IDS = PUZZLES.map((p) => p.id);
@@ -28,7 +29,7 @@ function Hero() {
   useDemo(view, id);
   const info = getInfo(id);
   const course = useCourse(id);
-  const going = course && course.done > 0 && !course.finished;
+  const going = course.done > 0 && !course.finished;
   const name = `${id === 'pyraminx' ? 'a' : 'o'} ${info.name}`;
   return (
     <section className="flex min-h-[max(100svh,600px)] flex-col bg-stage">
@@ -36,7 +37,7 @@ function Hero() {
       <div className="wrap grid flex-1 grid-rows-[minmax(280px,1fr)_auto] gap-x-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-1">
         <PuzzleCanvas id={id} onReady={onReady} label={`${info.name} em 3D. Arraste as peças para girar.`} className="relative min-h-0 lg:order-2" />
         <div key={id} className="flex flex-col justify-center pb-6 lg:min-h-[380px] lg:pb-0">
-          <h1 className="rise text-[2.6rem] leading-[1.06] sm:text-6xl">{course ? `Resolva ${name}, giro a giro` : `Conheça ${name}, peça por peça`}</h1>
+          <h1 className="rise text-[2.6rem] leading-[1.06] sm:text-6xl">{`Resolva ${name}, giro a giro`}</h1>
           {going ? (
             <div className="rise mt-5 max-w-sm" style={{ animationDelay: '60ms' }}>
               <p className="text-lg leading-relaxed">Você parou em <span className="font-medium">{course.next.title}</span>.</p>
@@ -47,7 +48,7 @@ function Hero() {
             <p className="rise mt-5 max-w-[34ch] text-lg leading-relaxed text-soft" style={{ animationDelay: '60ms' }}>{info.tagline}</p>
           )}
           <div className="rise mt-7 flex flex-wrap items-center gap-x-6 gap-y-3" style={{ animationDelay: '120ms' }}>
-            {course ? <Link to={`/aprender/${id}/${course.next.id}`} className="btn">{going ? 'Continuar' : course.finished ? 'Rever a aula' : 'Aprender'} <ArrowRight size={18} /></Link> : <Link to={`/livre/${id}`} className="btn">Brincar <ArrowRight size={18} /></Link>}
+            <Link to={`/aprender/${id}/${course.next.id}`} className="btn">{going ? 'Continuar' : course.finished ? 'Rever a aula' : 'Aprender passo a passo'} <ArrowRight size={18} /></Link>
             <Link to={`/cubo/${id}`} className="link">Sobre o cubo</Link>
           </div>
         </div>
@@ -146,7 +147,9 @@ export default function Home() {
       <InHand />
       <section className="wrap pt-14 pb-10">
         <h2 className="text-3xl">Aulas</h2>
+        <p className="mt-3 max-w-[58ch] text-lg leading-relaxed text-soft">Cada aula é dividida em etapas curtas, que você avança uma por uma.</p>
         <CourseBand />
+        <Link to="/aprender" className="group flex items-center justify-between border-t border-line py-7 text-xl font-semibold tracking-tight">Ver as {COURSES.length} aulas, do 2x2 ao 7x7 <ArrowRight size={22} className="transition-transform group-hover:translate-x-1.5" /></Link>
       </section>
       <Combos />
       <Gallery />

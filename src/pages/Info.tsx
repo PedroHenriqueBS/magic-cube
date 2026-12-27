@@ -8,7 +8,6 @@ import { PuzzleCanvas } from '../components/PuzzleCanvas';
 import { COMBOS, exact, spoken } from '../data/combos';
 import { LEVELS, PUZZLES, getInfo } from '../data/puzzles';
 import { getPuzzle, isPuzzleId } from '../engine/puzzles';
-import { getCourse } from '../lessons/lessons';
 import type { PuzzleView } from '../three/PuzzleView';
 import { Power } from './Home';
 
@@ -21,7 +20,6 @@ export default function Info() {
   const onReady = useCallback((v: PuzzleView) => setView(v), []);
   useTitle(`${info.name} | Cubos`);
   if (!known) return <Navigate to="/" replace />;
-  const course = getCourse(info.id);
   const next = PUZZLES[(PUZZLES.indexOf(info) + 1) % PUZZLES.length];
   const combos = COMBOS[info.id];
   const facts: [string, ReactNode][] = [
@@ -42,8 +40,8 @@ export default function Info() {
             <p className="rise mt-3 mb-8 max-w-[38ch] text-lg leading-relaxed text-soft" style={{ animationDelay: '50ms' }}>{info.tagline}</p>
             {view && view.puzzle === puzzle && <PiecesStage key={info.id} view={view} puzzle={puzzle} />}
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link to={course ? `/aprender/${info.id}` : `/livre/${info.id}`} className="btn">{course ? 'Aprender' : 'Brincar'} <ArrowRight size={18} /></Link>
-              {course ? <Link to={`/livre/${info.id}`} className="link">Brincar</Link> : <span className="text-soft">Ainda sem aula passo a passo.</span>}
+              <Link to={`/aprender/${info.id}`} className="btn">Aprender passo a passo <ArrowRight size={18} /></Link>
+              <Link to={`/livre/${info.id}`} className="link">Brincar</Link>
             </div>
           </div>
         </div>

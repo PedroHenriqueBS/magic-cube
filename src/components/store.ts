@@ -44,6 +44,10 @@ export const lastLesson = stored<string | null>('cubos:ultima', null);
 export const speed = stored<number>('cubos:velocidade', 1);
 /** Mostrar todas as cores nas aulas, em vez de só as peças da etapa. */
 export const allColors = stored<boolean>('cubos:cores', false);
+/** Verdadeiro depois que a pessoa avançou uma etapa: ela já entendeu como a aula funciona. */
+export const guided = stored<boolean>('cubos:guiado', false);
+/** Pintar o Mirror com as cores do 3x3. */
+export const painted = stored<boolean>('cubos:mirror-cores', false);
 /** Tempos do cronômetro, por cubo. */
 export const times = stored<Record<string, Solve[]>>('cubos:tempos', {});
 /** Cores informadas do cubo real, para não perder o que já foi digitado. */
