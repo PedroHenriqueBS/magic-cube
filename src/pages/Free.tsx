@@ -6,15 +6,13 @@ import { Menu, SoundOption } from '../components/Menu';
 import { PuzzleTabs } from '../components/PuzzleTabs';
 import { Workspace } from '../components/Workspace';
 import { bests } from '../components/store';
-import { PUZZLES, getInfo } from '../data/puzzles';
+import { LENGTH, PUZZLES, getInfo } from '../data/puzzles';
 import { clock } from '../data/times';
 import type { Move, PuzzleId } from '../engine/puzzle';
 import { getPuzzle, isPuzzleId } from '../engine/puzzles';
-import { canSolve } from '../engine/solver';
 import type { PuzzleView } from '../three/PuzzleView';
 
 const IDS = PUZZLES.map((p) => p.id);
-export const LENGTH: Partial<Record<PuzzleId, number>> = { '2x2': 11, '3x3': 22, '4x4': 40, '5x5': 50, '6x6': 60, '7x7': 70, pyraminx: 12, skewb: 11, megaminx: 60, 'square-1': 24, mirror: 22 };
 
 type Phase = 'livre' | 'embaralhando' | 'pronto' | 'valendo' | 'fim';
 
@@ -116,7 +114,7 @@ function Panel({ view, id }: { view: PuzzleView; id: PuzzleId }) {
   const scramble = async () => {
     reset();
     setPhase('embaralhando');
-    const moves = puzzle.scramble(LENGTH[id] ?? 20);
+    const moves = puzzle.scramble(LENGTH[id]);
     const ms = Math.max(45, Math.min(150, 2600 / moves.length));
     for (const m of moves) {
       await view.turn(m, ms);
@@ -168,13 +166,11 @@ function Panel({ view, id }: { view: PuzzleView; id: PuzzleId }) {
         <button type="button" className="icon-btn" onClick={redo} disabled={!future.length || locked} aria-label="Refazer" title="Refazer (Ctrl+Shift+Z)"><Redo2 size={19} /></button>
         <button type="button" className="icon-btn" onClick={reset} disabled={locked} aria-label="Zerar" title="Zerar"><RotateCcw size={18} /></button>
       </div>
-      {canSolve(id) && (
-        <button type="button" className="btn btn-quiet mt-2 w-full" disabled={locked} onClick={() => { view.flush(); void navigate(`/resolver/${id}`, { state: { state: [...view.state] } }); }}>Ensinar a resolver daqui <ArrowRight size={18} /></button>
-      )}
+      <button type="button" className="btn btn-quiet mt-2 w-full" disabled={locked} onClick={() => { view.flush(); void navigate(`/resolver/${id}`, { state: { state: [...view.state] } }); }}>Ensinar a resolver daqui <ArrowRight size={18} /></button>
       {id === 'square-1' && (
         <p key={stuck} className={`mt-6 leading-relaxed ${stuck ? 'wiggle text-warn' : 'text-soft'}`}>{stuck ? 'Travou: há uma peça atravessando o corte. Gire o topo ou a base até abrir caminho.' : 'Arraste o topo ou a base para girar de 30 em 30 graus. Arraste a metade direita para cima ou para baixo para virar a barra.'}</p>
       )}
-      {pad.length > 0 && id !== 'skewb' && (
+      {pad.length > 0 && (
         <details className="mt-6 border-t border-line pt-3">
           <summary className="flex min-h-11 cursor-pointer items-center text-soft hover:text-ink">Girar por botões{pad.every((k) => k.length === 1) ? ' ou teclado' : ''}</summary>
           <div className="mt-2 grid grid-cols-6 gap-1.5">

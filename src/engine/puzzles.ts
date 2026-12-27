@@ -17,6 +17,15 @@ export const COLOR_NAME: Record<string, string> = {
   [COLOR.blue]: 'azul',
   [COLOR.orange]: 'laranja',
   [COLOR.red]: 'vermelho',
+  // Só no Megaminx.
+  '#59b8ff': 'azul-claro',
+  '#f7e7a6': 'creme',
+  '#ff8fc7': 'rosa',
+  '#8fd62a': 'verde-claro',
+  '#7b2fbf': 'roxo',
+  '#0a7a3b': 'verde-escuro',
+  '#0a4fc4': 'azul-escuro',
+  '#8b929c': 'cinza',
 };
 
 const X: V3 = [1, 0, 0];
@@ -69,6 +78,11 @@ function cube(n: number): PuzzleSpec {
     }
     mix.push(near);
     if (near !== all - far) mix.push(far);
+  }
+  if (n === 6) {
+    // As duas fatias internas de um lado, juntas: usadas nas paridades.
+    named['2-3R'] = { axis: 0, mask: 6, sign: -1 };
+    named['2-3L'] = { axis: 0, mask: 24, sign: 1 };
   }
   if (n % 2) {
     const mid = 1 << ((n - 1) / 2);
@@ -149,24 +163,27 @@ function pyraminx(): PuzzleSpec {
 }
 
 function skewb(): PuzzleSpec {
-  const dirs: [string, V3][] = [
-    ['UFR', norm([1, 1, 1])],
-    ['UFL', norm([-1, 1, 1])],
-    ['UBL', norm([-1, 1, -1])],
-    ['UBR', norm([1, 1, -1])],
+  // Cada letra é um canto: F ou B, R ou L. O D na frente indica os cantos de baixo.
+  const dirs: [string, string, V3][] = [
+    ['FR', 'DBL', norm([1, 1, 1])],
+    ['FL', 'DBR', norm([-1, 1, 1])],
+    ['BL', 'DFR', norm([-1, 1, -1])],
+    ['BR', 'DFL', norm([1, 1, -1])],
   ];
-  const opposite = ['DBL', 'DBR', 'DFR', 'DFL'];
   const solid = box(1, 1, 1, 1, 1, 1);
   const named: Record<string, NamedMove> = {};
-  dirs.forEach(([name], axis) => {
-    named[name] = { axis, mask: 1, sign: -1 };
-    named[opposite[axis]] = { axis, mask: 2, sign: 1 };
-  });
+  dirs.forEach(([name], axis) => (named[name] = { axis, mask: 1, sign: -1 }));
+  dirs.forEach(([, name], axis) => (named[name] = { axis, mask: 2, sign: 1 }));
+  // Eixos sem corte: servem só para virar o cubo inteiro.
+  ['x', 'y', 'z'].forEach((name, i) => (named[name] = { axis: dirs.length + i, mask: 1, sign: -1 }));
   return {
     id: 'skewb',
     solid,
-    cells: carve(solid, dirs.map(([, n]) => ({ n, d: 0 }))),
-    axes: dirs.map(([, dir]) => ({ dir, step: (2 * Math.PI) / 3, cuts: [0], grab: [1, 2] })),
+    cells: carve(solid, dirs.map(([, , n]) => ({ n, d: 0 }))),
+    axes: [
+      ...dirs.map(([, , dir]) => ({ dir, step: (2 * Math.PI) / 3, cuts: [0], grab: [1, 2] })),
+      ...[X, Y, Z].map((dir) => ({ dir, step: Math.PI / 2, cuts: [], grab: [0] })),
+    ],
     named,
     colors: cubeColors,
     kinds: ({ stickers }) => (stickers === 1 ? 'centro' : 'quina'),
@@ -182,23 +199,24 @@ function megaminx(): PuzzleSpec {
   const ring = 2 / Math.sqrt(5);
   const at = (deg: number, h: number): V3 => [ring * Math.sin((deg * Math.PI) / 180), h, ring * Math.cos((deg * Math.PI) / 180)];
   const faces: [string, V3, string][] = [
-    ['U', Y, '#ffffff'],
-    ['F', at(0, y), '#d8142b'],
-    ['R', at(72, y), '#0a7a3b'],
-    ['BR', at(144, y), '#7b2fbf'],
-    ['BL', at(216, y), '#ffd400'],
-    ['L', at(288, y), '#0a4fc4'],
-    ['DR', at(36, -y), '#f7e7a6'],
-    ['DBR', at(108, -y), '#59b8ff'],
-    ['B', at(180, -y), '#ff7a00'],
-    ['DBL', at(252, -y), '#8fd62a'],
-    ['DL', at(324, -y), '#ff8fc7'],
-    ['D', scale(Y, -1), '#8b929c'],
+    ['U', Y, '#8b929c'],
+    ['F', at(0, y), '#ff7a00'],
+    ['R', at(72, y), '#59b8ff'],
+    ['BR', at(144, y), '#f7e7a6'],
+    ['BL', at(216, y), '#ff8fc7'],
+    ['L', at(288, y), '#8fd62a'],
+    ['DR', at(36, -y), '#7b2fbf'],
+    ['DBR', at(108, -y), '#0a7a3b'],
+    ['B', at(180, -y), '#d8142b'],
+    ['DBL', at(252, -y), '#0a4fc4'],
+    ['DL', at(324, -y), '#ffd400'],
+    ['D', scale(Y, -1), '#ffffff'],
   ];
   const solid: Plane[] = faces.map(([, n], face) => ({ n, d, face }));
   const cut = d * 0.72;
   const named: Record<string, NamedMove> = {};
   faces.forEach(([name], axis) => (named[name] = { axis, mask: 1, sign: -1 }));
+  named.y = { axis: 0, mask: 3, sign: -1 };
   return {
     id: 'megaminx',
     solid,
@@ -240,7 +258,11 @@ function square1(): PuzzleSpec {
       { dir: slash, step: Math.PI, cuts: [0], grab: [1, 2] },
     ],
     named: {},
-    format: (m: Move) => (m.axis === 1 ? '/' : m.mask === 1 ? `(${-m.turns}, 0)` : `(0, ${m.turns})`),
+    // "(3, -1)" gira o topo e a base; "/" vira a metade da direita; "x2" põe o cubo inteiro de cabeça para baixo.
+    read: (alg) =>
+      [...alg.matchAll(/\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)|\/|x2/g)].flatMap(([token, u, d]) =>
+        token === 'x2' ? [{ axis: 1, mask: 3, turns: 1 }] : token === '/' ? [{ axis: 1, mask: 1, turns: 1 }] : [{ axis: 0, mask: 1, turns: -Number(u) }, { axis: 0, mask: 4, turns: Number(d) }].filter((m) => m.turns)),
+    format: (m: Move) => (m.axis === 1 ? (m.mask === 3 ? 'x2' : '/') : m.mask === 1 ? `(${-m.turns}, 0)` : `(0, ${m.turns})`),
     colors: cubeColors,
     kinds: ({ stickers, center }) => (Math.abs(center[1]) < 0.1 ? 'miolo' : stickers === 3 ? 'quina' : 'meio'),
     size: 0.6,

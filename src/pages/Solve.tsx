@@ -7,14 +7,14 @@ import { Dot } from '../components/PuzzleTabs';
 import { Steps } from '../components/Steps';
 import { Workspace } from '../components/Workspace';
 import { usePlayer } from '../components/usePlayer';
-import { getInfo } from '../data/puzzles';
+import { LENGTH, getInfo } from '../data/puzzles';
 import type { Puzzle, State } from '../engine/puzzle';
 import { getPuzzle, isPuzzleId } from '../engine/puzzles';
-import { canSolve, solve } from '../engine/solver';
+import { solve } from '../engine/solver';
 import type { SolveStep } from '../engine/solver';
 import type { PuzzleView } from '../three/PuzzleView';
 
-const mix = (p: Puzzle) => p.applyAll(p.solved(), p.scramble(p.id === '3x3' ? 22 : 11));
+const mix = (p: Puzzle) => p.applyAll(p.solved(), p.scramble(LENGTH[p.id]));
 
 function StepPlayer({ view, puzzle, step, start, autoplay, onDone }: { view: PuzzleView; puzzle: Puzzle; step: SolveStep; start: State; autoplay: boolean; onDone: (playing: boolean) => void }) {
   const player = usePlayer({ view, puzzle, start, moves: step.moves, autoplay, onFinish: (_, playing) => onDone(playing) });
@@ -84,7 +84,7 @@ function Guide({ view, puzzle, first, real, onAgain }: { view: PuzzleView; puzzl
 export default function Solve() {
   const { id } = useParams();
   const given = useLocation().state as { state?: number[]; real?: boolean } | null;
-  const ok = isPuzzleId(id) && canSolve(id);
+  const ok = isPuzzleId(id);
   const puzzle = getPuzzle(ok ? id : '3x3');
   const [view, setView] = useState<PuzzleView | null>(null);
   const onReady = useCallback((v: PuzzleView) => setView(v), []);

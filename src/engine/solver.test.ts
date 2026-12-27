@@ -15,6 +15,14 @@ const cases: [PuzzleId, number, number][] = [
   ['2x2', 12, 150],
   ['3x3', 25, 60],
   ['pyraminx', 14, 150],
+  ['skewb', 14, 60],
+  ['mirror', 25, 20],
+  ['4x4', 40, 6],
+  ['5x5', 50, 3],
+  ['6x6', 60, 2],
+  ['7x7', 70, 1],
+  ['megaminx', 60, 3],
+  ['square-1', 24, 30],
 ];
 
 describe.each(cases)('resolução guiada do %s', (id, length, runs) => {

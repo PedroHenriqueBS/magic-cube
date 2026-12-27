@@ -1,8 +1,11 @@
 import { cross, dot, len, norm, sub } from './geometry';
 import type { V3 } from './geometry';
-import type { Puzzle, State } from './puzzle';
+import type { Puzzle, PuzzleId, State } from './puzzle';
 import { COLOR_NAME } from './puzzles';
 import { qRotate } from './rotation';
+
+/** Cubos em que dá para informar as cores do cubo real. */
+export const READABLE: PuzzleId[] = ['2x2', '3x3', 'pyraminx'];
 
 /** Cor de cada adesivo, como índice da face que tem aquela cor. `null` = ainda não informada. */
 export type Colors = (number | null)[];

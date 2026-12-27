@@ -6,14 +6,12 @@ import { PuzzleTabs } from '../components/PuzzleTabs';
 import { Workspace } from '../components/Workspace';
 import { drafts } from '../components/store';
 import { getInfo } from '../data/puzzles';
-import { blank, colorsOf, faceNets, readColors } from '../engine/colors';
+import { READABLE, blank, colorsOf, faceNets, readColors } from '../engine/colors';
 import type { Colors, FaceNet } from '../engine/colors';
 import type { Puzzle, PuzzleId } from '../engine/puzzle';
 import { COLOR_NAME, getPuzzle } from '../engine/puzzles';
-import { canSolve } from '../engine/solver';
 import type { PuzzleView } from '../three/PuzzleView';
 
-const IDS: PuzzleId[] = ['2x2', '3x3', 'pyraminx'];
 const EMPTY = '#74747f';
 const HOLD: Partial<Record<PuzzleId, string>> = {
   '2x2': 'Escolha uma posição e não mude: o 2x2 não tem centro para servir de guia.',
@@ -176,7 +174,7 @@ function Editor({ view, puzzle }: { view: PuzzleView; puzzle: Puzzle }) {
 export default function MyCube() {
   const { id = '3x3' } = useParams();
   const navigate = useNavigate();
-  const ok = canSolve(id);
+  const ok = READABLE.includes(id as PuzzleId);
   const puzzle = getPuzzle((ok ? id : '3x3') as PuzzleId);
   const [ready, setReady] = useState<{ view: PuzzleView; id: PuzzleId } | null>(null);
   const [view, setView] = useState<PuzzleView | null>(null);
@@ -190,7 +188,7 @@ export default function MyCube() {
   if (!ok) return <Navigate to="/meu-cubo" replace />;
   return (
     <Workspace id={puzzle.id} view={view} onReady={onReady} label={`${getInfo(puzzle.id).name} em 3D com as cores informadas.`} note="Toque em um adesivo para corrigir"
-      top={<PuzzleTabs ids={IDS} value={puzzle.id} onPick={(p) => void navigate(`/meu-cubo/${p}`, { replace: true })} className="shrink-0 px-1 sm:px-5" />}>
+      top={<PuzzleTabs ids={READABLE} value={puzzle.id} onPick={(p) => void navigate(`/meu-cubo/${p}`, { replace: true })} className="shrink-0 px-1 sm:px-5" />}>
       {ready?.id === puzzle.id && <Editor key={puzzle.id} view={ready.view} puzzle={puzzle} />}
     </Workspace>
   );

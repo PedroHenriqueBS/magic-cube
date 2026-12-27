@@ -17,6 +17,8 @@ export interface ViewEvents {
   onReject?: (move: Move | null) => void;
   onTap?: (piece: number, face: number) => void;
   onGrab?: () => void;
+  /** Giro esperado agora. Se ele move várias camadas, arrastar uma delas leva todas. */
+  want?: Move | null;
 }
 
 interface Part {
@@ -98,6 +100,10 @@ export class PuzzleView {
   private explodeNow = 0;
   private explodeTo = 0;
   private birth = 1;
+  /** Raio que a câmera enquadra agora, para onde ele vai, e o estado que serviu de medida. */
+  private sizeNow = 0;
+  private sizeTo = 0;
+  private sized: State | null = null;
   private leaving: { t: number; next: () => void } | null = null;
   private shake = 0;
   private cheer = 0;
@@ -197,6 +203,8 @@ export class PuzzleView {
       this.az = this.azTo;
       this.el = this.elTo;
       this.birth = this.calm ? 1 : 0;
+      this.sized = state;
+      this.sizeTo = this.sizeNow = puzzle.reach(state);
       this.shadow.position.y = puzzle.bottom - 0.5;
       this.shadow.scale.setScalar(puzzle.radius * 2.15);
       this.fit();
@@ -354,7 +362,7 @@ export class PuzzleView {
   private distance() {
     const v = (this.camera.fov * Math.PI) / 360;
     const half = Math.min(v, Math.atan(Math.tan(v) * this.camera.aspect));
-    return ((this.puzzle?.radius ?? 1.7) * (1.08 + this.explodeNow * 0.62)) / Math.sin(half);
+    return ((this.sizeNow || 1.7) * (1.08 + this.explodeNow * 0.62)) / Math.sin(half);
   }
 
   private start(turn: Turn) {
@@ -420,6 +428,17 @@ export class PuzzleView {
     }
 
     const ease = 1 - Math.exp(-dt * 9);
+    // Mirror e Square-1 crescem ao perder a forma: a câmera se afasta junto.
+    if (this.puzzle && this.sized !== this.state) {
+      this.sized = this.state;
+      // Só volta a aproximar com o cubo resolvido, para a imagem não ir e vir a cada giro.
+      const reach = this.puzzle.reach(this.state);
+      this.sizeTo = reach <= this.puzzle.radius + 0.01 ? this.puzzle.radius : Math.max(this.sizeTo, reach);
+    }
+    if (Math.abs(this.sizeTo - this.sizeNow) > 0.002) {
+      this.sizeNow += (this.sizeTo - this.sizeNow) * (1 - Math.exp(-dt * 5));
+      active = true;
+    }
     if (Math.abs(this.explodeTo - this.explodeNow) > 0.001) {
       this.explodeNow += (this.explodeTo - this.explodeNow) * ease;
       active = true;
@@ -541,7 +560,10 @@ export class PuzzleView {
     const at = screen(point);
     const options = this.interactive
       ? this.puzzle.axes.flatMap((axis, a) => {
-          const mask = axis.grab[this.puzzle.layer(piece, this.state[piece], a)];
+          const layer = this.puzzle.layer(piece, this.state[piece], a);
+          const want = this.events.want;
+          // Giro largo pedido: qualquer camada do conjunto leva as outras junto.
+          const mask = axis.grab[layer] && want?.axis === a && (want.mask >> layer) & 1 ? want.mask : axis.grab[layer];
           if (!mask) return [];
           const dir = new Vector3(...axis.dir);
           const tangent = dir.clone().cross(point);

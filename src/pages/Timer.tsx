@@ -6,12 +6,11 @@ import { PuzzleIcon } from '../components/PuzzleIcon';
 import { PuzzleTabs } from '../components/PuzzleTabs';
 import { TimesChart } from '../components/TimesChart';
 import { times } from '../components/store';
-import { PUZZLES, getInfo } from '../data/puzzles';
+import { LENGTH, PUZZLES, getInfo } from '../data/puzzles';
 import { averageOf, best, clock, mean, value } from '../data/times';
 import type { Solve } from '../data/times';
 import type { PuzzleId } from '../engine/puzzle';
 import { getPuzzle, isPuzzleId } from '../engine/puzzles';
-import { LENGTH } from './Free';
 
 const IDS = PUZZLES.map((p) => p.id);
 const HOLD_MS = 300;
@@ -25,7 +24,7 @@ function Clock({ id }: { id: PuzzleId }) {
   const puzzle = getPuzzle(id);
   const list = times.use()[id] ?? NONE;
   const byHand = BY_HAND.includes(id);
-  const make = useCallback(() => puzzle.scramble(LENGTH[id] ?? 20), [id, puzzle]);
+  const make = useCallback(() => puzzle.scramble(LENGTH[id]), [id, puzzle]);
   const [scramble, setScramble] = useState(make);
   const [phase, setPhase] = useState<Phase>('parado');
   const [now, setNow] = useState(0);

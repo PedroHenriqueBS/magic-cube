@@ -59,7 +59,7 @@ export const PUZZLES: PuzzleInfo[] = [
     tagline: 'O cubo do professor: 98 peças e centros fixos de novo.',
     story: 'O alemão Udo Krell desenhou o 5x5, que ficou conhecido como Professor\'s Cube, o cubo do professor. Como todo cubo ímpar, ele volta a ter um centro fixo em cada lado.',
     kinds: { ...nxnKinds, meio: 'Duas cores. Cada aresta tem três, e o do meio serve de guia.', centro: 'Uma cor. São nove por lado, com o do miolo fixo.' },
-    how: ['Monte os centros 3x3 de cada lado', 'Junte os trios de meios', 'Resolva como um 3x3'],
+    how: ['Monte os centros 3x3 de cada lado', 'Junte os trios de meios', 'Corrija a última aresta, se sobrar uma só', 'Resolva como um 3x3'],
     facts: ['O centro do miolo é fixo e já diz a cor de cada lado.', 'O método é o mesmo do 4x4, só que com mais peças para juntar.'],
   },
   {
@@ -75,7 +75,7 @@ export const PUZZLES: PuzzleInfo[] = [
     tagline: 'O maior das competições oficiais, com 218 peças.',
     story: 'O V-Cube 7 original tinha as faces levemente curvas. Não era enfeite: a curvatura dava mais corpo às quinas, que de outro jeito ficariam finas demais para se prender ao mecanismo.',
     kinds: { ...nxnKinds, meio: 'Duas cores. São cinco por aresta, com o do meio como guia.', centro: 'Uma cor. São vinte e cinco por lado, com o do miolo fixo.' },
-    how: ['Monte os centros 5x5', 'Junte os cinco meios de cada aresta', 'Resolva como um 3x3'],
+    how: ['Monte os centros 5x5', 'Junte os cinco meios de cada aresta', 'Corrija a última aresta, se sobrar uma só', 'Resolva como um 3x3'],
     facts: ['A maior parte do tempo vai para os centros, não para a etapa final.', 'O número de posições tem 161 algarismos.'],
   },
   {
@@ -119,6 +119,9 @@ export const PUZZLES: PuzzleInfo[] = [
     facts: ['Dá para resolver de olhos fechados, só pelo tato.', 'Tem o mesmo número de posições do 3x3.'],
   },
 ];
+
+/** Quantos giros embaralham bem cada um. */
+export const LENGTH: Record<PuzzleId, number> = { '2x2': 11, '3x3': 22, '4x4': 40, '5x5': 50, '6x6': 60, '7x7': 70, pyraminx: 12, skewb: 11, megaminx: 60, 'square-1': 24, mirror: 22 };
 
 export const getInfo = (id: PuzzleId) => PUZZLES.find((p) => p.id === id)!;
 export const LEVELS = ['', 'Muito fácil', 'Fácil', 'Médio', 'Difícil', 'Muito difícil'];

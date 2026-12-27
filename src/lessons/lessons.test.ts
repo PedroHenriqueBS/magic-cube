@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FACE, getPuzzle } from '../engine/puzzles';
-import type { State } from '../engine/puzzle';
-import { len, sub } from '../engine/geometry';
+import type { Move, Piece, State } from '../engine/puzzle';
 import { qRotate } from '../engine/rotation';
 import { COURSES } from './lessons';
 import type { Case } from './lessons';
@@ -13,36 +12,35 @@ const startOf = (id: string, c: Case) => {
   return { p, end, start: p.applyAll(end, p.inverse(p.parse(c.alg.join(' ')))) };
 };
 
-/** Orientação do cubo inteiro, que muda com y. */
+const whole = (list: Move[]) => list.filter((m) => /^[xyz]/.test(m.name));
+
+/** Orientação do cubo inteiro, que muda com x, y e z. */
 const frameOf = (id: string, c: Case) => {
   const p = getPuzzle(id as never);
-  const turns = p.inverse(p.parse(c.alg.join(' '))).filter((m) => /^[xyz]/.test(m.name));
-  return p.applyAll(p.solved(), turns)[0];
+  return p.applyAll(p.solved(), [...whole(p.parse(c.base ?? '')), ...whole(p.inverse(p.parse(c.alg.join(' '))))])[0];
 };
 
 for (const course of COURSES) {
   describe(course.id, () => {
+    it('tem etapas com nomes únicos e termina com o cubo inteiro', () => {
+      expect(new Set(course.stages.map((s) => s.id)).size).toBe(course.stages.length);
+      expect(course.stages.at(-1)!.kind).toBe('final');
+      for (const s of course.stages) expect(new Set(s.cases?.map((c) => c.id)).size).toBe(s.cases?.length ?? 0);
+    });
     for (const stage of course.stages) {
       for (const c of stage.cases ?? []) {
         it(`${stage.id}: ${c.tab}`, () => {
           const { p, start } = startOf(course.id, c);
           const frame = frameOf(course.id, c);
-          const focus = stage.focus ?? (() => true);
-          const moved = (s: State) => p.pieces.flatMap((q, i) => (focus(q) && q.kind !== 'centro' && s[i] !== frame ? [i] : []));
-          if (stage.id !== 'pontas-e-centros') expect(moved(start).length, 'o caso começa resolvido').toBeGreaterThan(0);
-          else expect(p.pieces.some((q, i) => focus(q) && start[i] !== frame)).toBe(true);
-          if (stage.ready) {
-            p.pieces.forEach((q, i) => {
-              if (!stage.ready!(q)) return;
-              const now = qRotate(p.quat(start[i]), q.center);
-              const want = qRotate(p.quat(frame), q.center);
-              expect(len(sub(now, want)), `${stage.id} começa com uma peça anterior fora do lugar`).toBeLessThan(1e-3);
-              if (q.kind !== 'centro') expect(start[i]).toBe(frame);
-            });
-          }
+          const focus = c.focus ?? stage.focus ?? (() => true);
+          /** Peças de centro da mesma cor são iguais: só importa o lado em que estão. */
+          const home = (q: Piece, i: number) => (q.kind === 'centro' ? p.facing(q.stickers[0].face, start[i]) === p.facing(q.stickers[0].face, frame) : start[i] === frame);
+          expect(p.isSolved(start), 'o caso começa resolvido').toBe(false);
+          expect(p.pieces.some((q, i) => focus(q) && !home(q, i)), 'nenhuma peça colorida está fora do lugar').toBe(true);
+          if (stage.ready) expect(p.pieces.flatMap((q, i) => (stage.ready!(q) && !home(q, i) ? [i] : [])), 'peça de uma etapa anterior fora do lugar').toEqual([]);
           // Em qualquer etapa, o fim do caso é o cubo resolvido (ou a margarida pronta).
           const end = p.applyAll(start, p.parse(c.alg.join(' ')));
-          if (c.base) {
+          if (c.base && !/^[xyz]2?'?$/.test(c.base)) {
             const petals = p.pieces.filter((q, i) => q.kind === 'meio' && q.stickers.some((s) => s.face === FACE.D && p.facing(s.face, end[i]) === FACE.U));
             expect(petals).toHaveLength(4);
           } else expect(p.isSolved(end)).toBe(true);

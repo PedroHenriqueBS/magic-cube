@@ -62,6 +62,8 @@ export interface PuzzleSpec {
   middle?: V3;
   bandaged?: boolean;
   format?: (move: Move) => string;
+  /** Leitura de algoritmos, quando a notação não é feita de letras. */
+  read?: (alg: string) => Omit<Move, 'name'>[];
 }
 
 export class Puzzle {
@@ -77,7 +79,7 @@ export class Puzzle {
   private readonly layers: Uint8Array;
   private readonly spans: Int8Array | null = null;
   private readonly faceOf: Int8Array;
-  private readonly rotCache = new Map<string, number>();
+  private readonly rotCache: number[][] = [];
 
   constructor(readonly spec: PuzzleSpec) {
     this.id = spec.id;
@@ -135,6 +137,17 @@ export class Puzzle {
     return this.spec.axes;
   }
 
+  /** Distância da ponta mais afastada. Só muda nos cubos que perdem a forma: Mirror e Square-1. */
+  reach(state: State): number {
+    if (!this.spec.middle && !this.spec.bandaged) return this.radius;
+    let far = 0;
+    this.pieces.forEach((piece, p) => {
+      const q = this.group.quats[state[p]];
+      for (const s of piece.stickers) for (const v of s.facet.pts) far = Math.max(far, len(sub(qRotate(q, v), this.middle)));
+    });
+    return far;
+  }
+
   solved(): State {
     return new Uint8Array(this.pieces.length);
   }
@@ -149,14 +162,11 @@ export class Puzzle {
 
   /** Índice, no grupo, da rotação feita por um giro. */
   rotation(axis: number, turns: number): number {
-    const key = `${axis}:${turns}`;
-    let r = this.rotCache.get(key);
-    if (r === undefined) {
-      const { dir, step } = this.axes[axis];
-      r = this.group.find(qAxis(dir, step * turns));
-      this.rotCache.set(key, r);
-    }
-    return r;
+    const n = this.order(axis);
+    const known = (this.rotCache[axis] ??= []);
+    const k = ((turns % n) + n) % n;
+    const { dir, step } = this.axes[axis];
+    return (known[k] ??= this.group.find(qAxis(dir, step * k)));
   }
 
   apply(state: State, move: Move): State {
@@ -174,7 +184,7 @@ export class Puzzle {
 
   /** Verdadeiro se alguma peça atravessa o corte e trava o giro (Square-1). */
   blocked(state: State, move: Pick<Move, 'axis' | 'mask'>): boolean {
-    if (!this.spans) return false;
+    if (!this.spans || move.mask === (1 << (this.axes[move.axis].cuts.length + 1)) - 1) return false;
     const G = this.group.size;
     const A = this.axes.length;
     for (let p = 0; p < this.pieces.length; p++) if (this.spans[(p * G + state[p]) * A + move.axis]) return true;
@@ -220,13 +230,13 @@ export class Puzzle {
 
   /**
    * O que ainda falta de `expected` depois que a pessoa faz `move`.
-   * Uma meia-volta pode ser feita em duas partes. Devolve `undefined` se o giro não serve.
+   * Um giro longo, como a meia-volta, pode ser feito em partes. Devolve `undefined` se o giro não serve.
    */
   remaining(expected: Move, move: Move): Move | null | undefined {
     if (this.same(expected, move)) return null;
-    const half = Math.abs(expected.turns) === 2 && Math.abs(move.turns) === 1;
-    if (!half || move.axis !== expected.axis || move.mask !== expected.mask) return undefined;
-    return this.named({ ...expected, turns: this.wrap(expected.axis, expected.turns - move.turns) });
+    if (move.axis !== expected.axis || move.mask !== expected.mask) return undefined;
+    const turns = this.wrap(expected.axis, expected.turns - move.turns);
+    return Math.abs(turns) < Math.abs(expected.turns) ? this.named({ ...expected, turns }) : undefined;
   }
 
   invert(move: Move): Move {
@@ -251,6 +261,7 @@ export class Puzzle {
   }
 
   parse(alg: string): Move[] {
+    if (this.spec.read) return this.spec.read(alg).map((m) => this.named(m));
     return alg
       .replace(/[()]/g, ' ')
       .split(/\s+/)
@@ -274,6 +285,7 @@ export class Puzzle {
       const axis = Math.floor(random() * this.axes.length);
       if (axis === last) continue;
       const usable = this.spec.mix ?? [...new Set(this.axes[axis].grab.filter(Boolean))];
+      if (!usable.length) continue;
       const mask = usable[Math.floor(random() * usable.length)];
       const n = this.order(axis);
       const turns = this.wrap(axis, 1 + Math.floor(random() * (n - 1)));

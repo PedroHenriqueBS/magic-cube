@@ -98,6 +98,7 @@ export function usePlayer({ view, puzzle, start, moves, autoplay = false, onFini
   useEffect(() => {
     view.interactive = !playing;
     view.events = {
+      want: expected,
       onGrab: () => setError(null),
       allow: (m) => !!expected && puzzle.remaining(expected, m) !== undefined,
       onMove: (m) => {
