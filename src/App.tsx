@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { WithFooter } from './components/Layout';
 import Free from './pages/Free';
 import Home from './pages/Home';
 import Info from './pages/Info';
@@ -22,14 +23,16 @@ export default function App() {
     <>
       <ScrollToTop />
       <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/aprender" element={<Learn />} />
+        <Route element={<WithFooter />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/aprender" element={<Learn />} />
+          <Route path="/cronometro/:id?" element={<Timer />} />
+          <Route path="/cubo/:id" element={<Info />} />
+        </Route>
         <Route path="/aprender/:id/:stage?" element={<Lesson />} />
         <Route path="/resolver/:id" element={<Solve />} />
         <Route path="/livre/:id?" element={<Free />} />
         <Route path="/meu-cubo/:id?" element={<MyCube />} />
-        <Route path="/cronometro/:id?" element={<Timer />} />
-        <Route path="/cubo/:id" element={<Info />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>

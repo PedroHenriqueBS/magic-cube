@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 
 export function useTitle(title: string) {
   useEffect(() => {
@@ -27,5 +27,23 @@ export function Header({ wide }: { wide?: boolean }) {
         ))}
       </nav>
     </header>
+  );
+}
+
+/** Assinatura do autor, no fim das páginas que rolam. */
+function Footer() {
+  return (
+    <footer className="wrap py-3 text-center text-sm text-soft">
+      Criado por <a href="https://www.pedrohenriquebs.com.br/" target="_blank" rel="noopener noreferrer" className="inline-block py-3 underline-offset-4 transition-colors hover:text-ink hover:underline">Pedro Henrique</a>
+    </footer>
+  );
+}
+
+export function WithFooter() {
+  return (
+    <>
+      <Outlet />
+      <Footer />
+    </>
   );
 }
